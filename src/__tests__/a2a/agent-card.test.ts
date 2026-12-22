@@ -24,7 +24,7 @@ describe('Agent Card Builder', () => {
   });
 
   it('includes correct URL in supportedInterfaces', () => {
-    expect(card.supportedInterfaces[0].url).toBe('http://localhost:3100');
+    expect(card.supportedInterfaces[0].url).toBe('http://localhost:3100/a2a');
   });
 
   it('includes at least one skill', () => {

@@ -3,7 +3,7 @@
 import { Router } from 'express';
 import { AppConfig, getInstanceByName } from '../config/index.js';
 import { createAuthMiddleware } from '../server/auth.js';
-import { buildSignedAgentCard } from './agent-card.js';
+import { A2A_ENDPOINT_PATH, buildSignedAgentCard } from './agent-card.js';
 import { CardSigner } from './card-signer.js';
 import { TaskEventRegistry } from './event-registry.js';
 import { OpenClawExecutor } from './executor.js';
@@ -65,7 +65,7 @@ export function createA2ARouter(deps: RouterDeps): Router {
 
   // JSON-RPC endpoint — single endpoint for all A2A operations.
   // Auth (when configured) guards only this route; discovery stays public.
-  router.post('/a2a', createAuthMiddleware(config), handler);
+  router.post(A2A_ENDPOINT_PATH, createAuthMiddleware(config), handler);
 
   return router;
 }

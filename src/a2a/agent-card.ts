@@ -18,6 +18,13 @@ export interface AgentCardConfig {
 
 const VERSION = typeof __PKG_VERSION__ !== 'undefined' ? __PKG_VERSION__ : '0.1.0-beta.1';
 
+/** Path of the JSON-RPC endpoint — the card must advertise the URL clients POST to. */
+export const A2A_ENDPOINT_PATH = '/a2a';
+
+function endpointUrl(publicUrl: string): string {
+  return `${publicUrl.replace(/\/+$/, '')}${A2A_ENDPOINT_PATH}`;
+}
+
 export function buildAgentCard(config: AgentCardConfig): AgentCard {
   const card = config.instance
     ? buildInstanceCard(config.publicUrl, config.instance)
@@ -41,22 +48,31 @@ export function buildSignedAgentCard(config: AgentCardConfig, signer: CardSigner
 function buildGlobalCard(publicUrl: string, instances?: InstanceConfig[]): AgentCard {
   const multiTenant = !!instances && instances.length > 1;
 
-  const interfaces: AgentInterface[] = [
-    { url: publicUrl, protocolBinding: 'JSONRPC', protocolVersion: '1.0' },
-  ];
+  const interfaces: AgentInterface[] = [];
   const skills: AgentSkill[] = [baseSkill()];
 
   if (multiTenant) {
-    for (const inst of instances!) {
+    // Default instance first: clients that honour the spec's "first is preferred"
+    // ordering land on the default instance.
+    const ordered = [...instances!].sort((a, b) => Number(!!b.default) - Number(!!a.default));
+    for (const inst of ordered) {
       interfaces.push({
-        url: publicUrl,
+        url: endpointUrl(publicUrl),
         protocolBinding: 'JSONRPC',
         protocolVersion: '1.0',
         tenant: inst.name,
       });
-      skills.push(instanceSkill(inst.name));
     }
+    for (const inst of instances!) skills.push(instanceSkill(inst.name));
   }
+
+  // Tenant-less interface (= default instance) goes last: @a2a-js/sdk keeps the
+  // last matching interface per binding, so it must not end up on an arbitrary tenant.
+  interfaces.push({
+    url: endpointUrl(publicUrl),
+    protocolBinding: 'JSONRPC',
+    protocolVersion: '1.0',
+  });
 
   return {
     name: 'OpenClaw A2A Bridge',
@@ -90,7 +106,7 @@ function buildInstanceCard(publicUrl: string, instance: InstanceConfig): AgentCa
     },
     supportedInterfaces: [
       {
-        url: publicUrl,
+        url: endpointUrl(publicUrl),
         protocolBinding: 'JSONRPC',
         protocolVersion: '1.0',
         tenant: instance.name,
@@ -122,7 +138,7 @@ function instanceSkill(name: string): AgentSkill {
   return {
     id: `openclaw-chat-${name}`,
     name: `OpenClaw Chat (${name})`,
-    description: `Chat with the "${name}" OpenClaw instance (send with metadata.instance="${name}")`,
+    description: `Chat with the "${name}" OpenClaw instance (use its tenant-scoped card, or send with metadata.instance="${name}")`,
     tags: ['chat', 'ai', 'assistant', name],
     examples: ['Hello!', `What can the ${name} instance help with?`],
   };

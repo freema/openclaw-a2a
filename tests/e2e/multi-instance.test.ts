@@ -15,7 +15,7 @@ describe('E2E: Multi-instance Routing', () => {
       metadata: { instance: 'nonexistent-instance-xyz' },
     });
     // Should fail — task will be in FAILED state with error message
-    expect(result.result?.status?.state).toBe('TASK_STATE_FAILED');
+    expect(result.result?.task?.status?.state).toBe('TASK_STATE_FAILED');
   });
 
   it('instances endpoint lists available instances', async () => {

@@ -17,6 +17,11 @@ export class OpenClawError extends Error {
   }
 }
 
+export interface ChatOptions {
+  /** Sent as `x-openclaw-session-key` so the gateway keeps one conversation per key. */
+  sessionKey?: string;
+}
+
 export class OpenClawClient {
   private baseUrl: string;
   private token: string;
@@ -40,7 +45,15 @@ export class OpenClawClient {
     return (await res.json()) as { status: string };
   }
 
-  async chat(message: string): Promise<OpenClawChatResponse> {
+  private headers(options?: ChatOptions): Record<string, string> {
+    return {
+      'Content-Type': 'application/json',
+      ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+      ...(options?.sessionKey ? { 'x-openclaw-session-key': options.sessionKey } : {}),
+    };
+  }
+
+  async chat(message: string, options?: ChatOptions): Promise<OpenClawChatResponse> {
     const url = `${this.baseUrl}/v1/chat/completions`;
     const body = {
       model: this.model,
@@ -56,10 +69,7 @@ export class OpenClawClient {
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
-        },
+        headers: this.headers(options),
         body: JSON.stringify(body),
         signal: controller.signal,
       });
@@ -96,7 +106,8 @@ export class OpenClawClient {
 
   async *chatStream(
     message: string,
-    abortSignal?: AbortSignal
+    abortSignal?: AbortSignal,
+    options?: ChatOptions
   ): AsyncGenerator<string, void, undefined> {
     const url = `${this.baseUrl}/v1/chat/completions`;
     const body = {
@@ -108,7 +119,11 @@ export class OpenClawClient {
     logDebug('OpenClaw stream request', { url, messageLength: message.length });
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, this.timeout);
 
     // Link external abort signal
     if (abortSignal) {
@@ -118,10 +133,7 @@ export class OpenClawClient {
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
-        },
+        headers: this.headers(options),
         body: JSON.stringify(body),
         signal: controller.signal,
       });
@@ -167,6 +179,10 @@ export class OpenClawClient {
       }
     } catch (e: any) {
       if (e instanceof OpenClawError) throw e;
+      if (timedOut) {
+        // A timeout is a failure — the caller must not treat the partial text as complete.
+        throw new OpenClawError(`Stream timeout after ${this.timeout}ms`);
+      }
       if (e.name === 'AbortError') {
         logDebug('Stream aborted');
         return;

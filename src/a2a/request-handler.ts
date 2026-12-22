@@ -179,8 +179,9 @@ async function handleSendMessage(rpcReq: JSONRPCRequest, res: Response, deps: Ha
   await executor.execute(context, eventBus);
 
   // Return the final task state
+  // v1.0 SendMessageResponse is a oneof wrapper: { task } | { message }.
   const task = taskStore.get(context.task.id) ?? context.task;
-  return sendJsonRpcResult(res, rpcReq.id, task);
+  return sendJsonRpcResult(res, rpcReq.id, { task });
 }
 
 async function handleSendStreamingMessage(
@@ -519,7 +520,7 @@ function createTaskContext(
   task.history.push(message);
   taskStore.set(task);
 
-  return { task, contextId, userMessage: message };
+  return { task, contextId, userMessage: message, tenant: params.tenant || undefined };
 }
 
 // --- Response helpers ---

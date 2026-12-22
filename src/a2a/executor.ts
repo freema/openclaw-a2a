@@ -1,5 +1,6 @@
 // OpenClaw Executor — core task logic for A2A v1.0
 
+import { createHash } from 'node:crypto';
 import { v4 as uuid } from 'uuid';
 import {
   AppConfig,
@@ -17,10 +18,24 @@ import { TaskState, Role } from './types/enums.js';
 
 const HEARTBEAT_INTERVAL = 15_000;
 
+/**
+ * Gateway session key for an A2A context, so follow-up messages in the same
+ * context continue the same OpenClaw conversation. contextId is client-supplied:
+ * anything that is not a short, header-safe token is replaced by its hash.
+ */
+export function sessionKeyFor(contextId: string): string {
+  const safe = /^[A-Za-z0-9._:-]{1,128}$/.test(contextId)
+    ? contextId
+    : createHash('sha256').update(contextId).digest('hex');
+  return `a2a:${safe}`;
+}
+
 export interface RequestContext {
   task: Task;
   contextId: string;
   userMessage: Message;
+  /** Tenant from the request params (tenant-scoped Agent Card). */
+  tenant?: string;
 }
 
 export class OpenClawExecutor {
@@ -41,8 +56,9 @@ export class OpenClawExecutor {
     return client;
   }
 
-  private resolveInstance(metadata?: Record<string, unknown>): InstanceConfig {
-    const instanceName = metadata?.instance as string | undefined;
+  /** Explicit per-message `metadata.instance` wins over the request-level tenant. */
+  private resolveInstance(metadata?: Record<string, unknown>, tenant?: string): InstanceConfig {
+    const instanceName = (metadata?.instance as string | undefined) || tenant;
     if (instanceName) {
       const inst = getInstanceByName(this.config, instanceName);
       if (!inst) {
@@ -83,14 +99,14 @@ export class OpenClawExecutor {
     }
 
     try {
-      const instance = this.resolveInstance(userMessage.metadata);
+      const instance = this.resolveInstance(userMessage.metadata, context.tenant);
       const client = this.getClient(instance);
 
       // Publish WORKING
       this.publishStatus(eventBus, task.id, contextId, TaskState.WORKING);
 
       // Call OpenClaw (sync)
-      const response = await client.chat(text);
+      const response = await client.chat(text, { sessionKey: sessionKeyFor(contextId) });
       const content = response.choices[0]?.message?.content ?? '';
 
       if (this.isCanceled(task.id)) {
@@ -160,7 +176,7 @@ export class OpenClawExecutor {
     }, HEARTBEAT_INTERVAL);
 
     try {
-      const instance = this.resolveInstance(userMessage.metadata);
+      const instance = this.resolveInstance(userMessage.metadata, context.tenant);
       const client = this.getClient(instance);
 
       // Publish WORKING
@@ -169,7 +185,9 @@ export class OpenClawExecutor {
       const artifactId = uuid();
       let fullContent = '';
 
-      for await (const chunk of client.chatStream(text, abortController.signal)) {
+      for await (const chunk of client.chatStream(text, abortController.signal, {
+        sessionKey: sessionKeyFor(contextId),
+      })) {
         if (this.isCanceled(task.id)) {
           abortController.abort();
           this.publishCanceled(eventBus, task.id, contextId);

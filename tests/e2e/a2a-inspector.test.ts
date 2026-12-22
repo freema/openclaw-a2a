@@ -63,7 +63,7 @@ describe('E2E: A2A v1.0 Compliance (Inspector-style)', () => {
 
     it('result Task has required v1.0 fields', async () => {
       const result = await sendMessage('Validate task structure');
-      const task = result.result;
+      const task = result.result.task;
       expect(task.id).toBeDefined();
       expect(typeof task.id).toBe('string');
       expect(task.contextId).toBeDefined();
@@ -73,20 +73,20 @@ describe('E2E: A2A v1.0 Compliance (Inspector-style)', () => {
 
     it('Task uses id (not taskId)', async () => {
       const result = await sendMessage('Check id field');
-      expect(result.result.id).toBeDefined();
-      expect(result.result.taskId).toBeUndefined();
+      expect(result.result.task.id).toBeDefined();
+      expect(result.result.task.taskId).toBeUndefined();
     });
 
     it('TaskState is SCREAMING_SNAKE_CASE', async () => {
       const result = await sendMessage('Check enum format');
-      const state = result.result.status.state;
+      const state = result.result.task.status.state;
       expect(state).toMatch(/^TASK_STATE_/);
     });
 
     it('Part uses field presence (no kind)', async () => {
       const result = await sendMessage('Check part format');
-      if (result.result.artifacts?.length > 0) {
-        const part = result.result.artifacts[0].parts[0];
+      if (result.result.task.artifacts?.length > 0) {
+        const part = result.result.task.artifacts[0].parts[0];
         expect(part.kind).toBeUndefined();
         expect(part.text !== undefined || part.url !== undefined || part.data !== undefined).toBe(
           true

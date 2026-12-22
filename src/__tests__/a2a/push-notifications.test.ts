@@ -46,7 +46,7 @@ async function appWithTask() {
   );
   const { app } = createApp(config);
   const created = await sendMessage(app, {});
-  return { app, taskId: created.body.result.id as string };
+  return { app, taskId: created.body.result.task.id as string };
 }
 
 describe('Push Notification Handlers', () => {
@@ -251,7 +251,7 @@ describe('Push Notification Handlers', () => {
       const turn1 = await sendMessage(app, {
         configuration: { pushNotificationConfig: { url: WEBHOOK } },
       });
-      const taskId = turn1.body.result.id;
+      const taskId = turn1.body.result.task.id;
 
       // Turn 2 re-sends the same inline config for the same task.
       await request(app)

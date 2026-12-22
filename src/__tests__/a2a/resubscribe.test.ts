@@ -48,8 +48,8 @@ describe('SubscribeToTask (resubscribe)', () => {
     const created = await sendRpc('SendMessage', {
       message: { messageId: 'm1', role: 'ROLE_USER', parts: [{ text: 'Hi' }] },
     });
-    const taskId = created.body.result.id;
-    expect(created.body.result.status.state).toBe('TASK_STATE_COMPLETED');
+    const taskId = created.body.result.task.id;
+    expect(created.body.result.task.status.state).toBe('TASK_STATE_COMPLETED');
 
     const sub = await sendRpc('SubscribeToTask', { id: taskId });
     expect(sub.headers['content-type']).toMatch(/event-stream/);

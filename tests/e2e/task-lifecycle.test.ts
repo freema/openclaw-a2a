@@ -4,7 +4,7 @@ import { sendMessage, sendA2A } from './helpers.js';
 describe('E2E: Task Lifecycle', () => {
   it('SendMessage → GetTask returns same task', async () => {
     const result = await sendMessage('Save this task');
-    const taskId = result.result.id;
+    const taskId = result.result.task.id;
 
     const getResult = await sendA2A('GetTask', { id: taskId });
     expect(getResult.result.id).toBe(taskId);
@@ -25,7 +25,7 @@ describe('E2E: Task Lifecycle', () => {
 
   it('CancelTask on completed task returns TASK_NOT_CANCELABLE', async () => {
     const sendResult = await sendMessage('Complete this');
-    const taskId = sendResult.result.id;
+    const taskId = sendResult.result.task.id;
 
     const cancelResult = await sendA2A('CancelTask', { id: taskId });
     expect(cancelResult.error).toBeDefined();

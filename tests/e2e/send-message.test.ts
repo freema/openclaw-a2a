@@ -7,24 +7,24 @@ describe('E2E: SendMessage', () => {
     expect(result.jsonrpc).toBe('2.0');
     expect(result.error).toBeUndefined();
     expect(result.result).toBeDefined();
-    expect(result.result.id).toBeDefined();
+    expect(result.result.task.id).toBeDefined();
   });
 
   it('result task state is TASK_STATE_COMPLETED', async () => {
     const result = await sendMessage('Tell me something');
-    expect(result.result.status.state).toBe('TASK_STATE_COMPLETED');
+    expect(result.result.task.status.state).toBe('TASK_STATE_COMPLETED');
   });
 
   it('result contains non-empty artifact', async () => {
     const result = await sendMessage('What is 2 + 2?');
-    expect(result.result.artifacts).toBeDefined();
-    expect(result.result.artifacts.length).toBeGreaterThan(0);
-    expect(result.result.artifacts[0].parts[0].text).toBeTruthy();
+    expect(result.result.task.artifacts).toBeDefined();
+    expect(result.result.task.artifacts.length).toBeGreaterThan(0);
+    expect(result.result.task.artifacts[0].parts[0].text).toBeTruthy();
   });
 
   it('artifact parts use v1.0 format', async () => {
     const result = await sendMessage('Hi');
-    const part = result.result.artifacts[0].parts[0];
+    const part = result.result.task.artifacts[0].parts[0];
     expect(part.text).toBeDefined();
     expect(part.kind).toBeUndefined(); // no kind field in v1.0
   });

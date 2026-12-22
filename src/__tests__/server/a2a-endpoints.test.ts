@@ -71,8 +71,8 @@ describe('A2A Endpoints (Integration)', () => {
       expect(res.body.jsonrpc).toBe('2.0');
       expect(res.body.id).toBe('1');
       expect(res.body.result).toBeDefined();
-      expect(res.body.result.id).toBeDefined();
-      expect(res.body.result.status.state).toBe('TASK_STATE_COMPLETED');
+      expect(res.body.result.task.id).toBeDefined();
+      expect(res.body.result.task.status.state).toBe('TASK_STATE_COMPLETED');
     });
 
     it('response Task has id field (not taskId)', async () => {
@@ -92,8 +92,8 @@ describe('A2A Endpoints (Integration)', () => {
           },
         });
 
-      expect(res.body.result.id).toBeDefined();
-      expect(res.body.result.taskId).toBeUndefined();
+      expect(res.body.result.task.id).toBeDefined();
+      expect(res.body.result.task.taskId).toBeUndefined();
     });
   });
 
@@ -167,7 +167,7 @@ describe('A2A Endpoints (Integration)', () => {
           method: 'SendMessage',
           params: { message: { messageId: 'pn-1', role: 'ROLE_USER', parts: [{ text: 'hi' }] } },
         });
-      const taskId = created.body.result.id;
+      const taskId = created.body.result.task.id;
 
       const url = 'http://callback.example.com/hook';
       const res = await request(app)

@@ -46,7 +46,7 @@ describe('Request Handler — JSON-RPC Dispatch', () => {
     it('dispatches SendMessage to correct handler', async () => {
       const res = await sendMessage();
       expect(res.body.result).toBeDefined();
-      expect(res.body.result.status.state).toBe('TASK_STATE_COMPLETED');
+      expect(res.body.result.task.status.state).toBe('TASK_STATE_COMPLETED');
     });
 
     it('dispatches SendStreamingMessage', async () => {
@@ -83,7 +83,7 @@ describe('Request Handler — JSON-RPC Dispatch', () => {
   describe('Push notification methods', () => {
     it('CreateTaskPushNotificationConfig returns a stored config', async () => {
       const created = await sendMessage();
-      const taskId = created.body.result.id;
+      const taskId = created.body.result.task.id;
       const res = await sendRpc('CreateTaskPushNotificationConfig', {
         taskId,
         pushNotificationConfig: { taskId, url: 'http://callback.example.com' },

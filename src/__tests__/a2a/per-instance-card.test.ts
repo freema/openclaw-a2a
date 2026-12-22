@@ -48,4 +48,12 @@ describe('Per-instance (multi-tenant) Agent Cards', () => {
     expect(skillIds).toContain('openclaw-chat-prod');
     expect(skillIds).toContain('openclaw-chat-staging');
   });
+
+  it('global card puts the default instance first and the tenant-less interface last', async () => {
+    const res = await request(app).get('/.well-known/agent-card.json');
+    const ifaces = res.body.supportedInterfaces;
+    expect(ifaces[0].tenant).toBe('prod');
+    expect(ifaces[ifaces.length - 1].tenant).toBeUndefined();
+    for (const i of ifaces) expect(i.url).toMatch(/\/a2a$/);
+  });
 });

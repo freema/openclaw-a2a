@@ -22,6 +22,7 @@ export type A2AMethod =
 // --- Send Message ---
 
 export interface SendMessageRequest {
+  /** Tenant (instance name) — set by clients created from a tenant-scoped Agent Card. */
   tenant?: string;
   message: Message; // contains contextId/taskId for multi-turn
   configuration?: SendMessageConfiguration;

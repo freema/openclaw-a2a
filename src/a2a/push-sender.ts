@@ -58,6 +58,8 @@ export class PushNotificationSender {
         headers,
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
+        // Only the registered URL was validated — never follow it somewhere else.
+        redirect: 'manual',
       });
       if (!res.ok) {
         logError('Push notification webhook returned non-2xx', undefined, {

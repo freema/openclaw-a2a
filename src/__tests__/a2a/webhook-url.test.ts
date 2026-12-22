@@ -38,4 +38,46 @@ describe('assertSafeWebhookUrl', () => {
   it('allowlist can permit an otherwise-blocked internal host', () => {
     expect(() => assertSafeWebhookUrl('http://10.1.2.3/x', ['10.1.2.3'])).not.toThrow();
   });
+
+  it('rejects IPv4-mapped IPv6 forms of blocked addresses', () => {
+    expect(() => assertSafeWebhookUrl('http://[::ffff:127.0.0.1]/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://[::ffff:7f00:1]/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://[::ffff:169.254.169.254]/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://[::ffff:10.0.0.1]/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://[64:ff9b::7f00:1]/x')).toThrow();
+  });
+
+  it('rejects carrier-grade NAT, metadata and other reserved IPv4 ranges', () => {
+    expect(() => assertSafeWebhookUrl('http://100.100.100.200/latest/meta-data/')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://100.64.0.1/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://198.18.0.1/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://192.0.0.1/x')).toThrow();
+  });
+
+  it('rejects the whole IPv6 link-local, unique-local and multicast ranges', () => {
+    expect(() => assertSafeWebhookUrl('http://[fe80::1]/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://[febf::1]/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://[fd00::1]/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://[ff02::1]/x')).toThrow();
+  });
+
+  it('ignores a trailing dot on the hostname', () => {
+    expect(() => assertSafeWebhookUrl('http://localhost./x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://foo.localhost./x')).toThrow();
+    expect(() =>
+      assertSafeWebhookUrl('http://hooks.internal./x', ['hooks.internal'])
+    ).not.toThrow();
+  });
+
+  it('rejects alternative spellings of loopback', () => {
+    expect(() => assertSafeWebhookUrl('http://2130706433/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://0x7f.1/x')).toThrow();
+    expect(() => assertSafeWebhookUrl('http://0.0.0.0/x')).toThrow();
+  });
+
+  it('still allows ordinary public addresses', () => {
+    expect(() => assertSafeWebhookUrl('http://93.184.216.34/x')).not.toThrow();
+    expect(() => assertSafeWebhookUrl('http://[2606:2800:220:1::1]/x')).not.toThrow();
+    expect(() => assertSafeWebhookUrl('https://hooks.example.com./x')).not.toThrow();
+  });
 });

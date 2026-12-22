@@ -48,6 +48,8 @@ COPY --from=builder /app/package.json package.json
 ENV NODE_ENV=production
 ENV OPENCLAW_URL=http://openclaw:18789
 ENV PORT=3100
+# Containers must listen on all interfaces; the server then requires A2A_AUTH_TOKEN.
+ENV HOST=0.0.0.0
 
 # Run as non-root user
 RUN chown -R node:node /app

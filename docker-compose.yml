@@ -11,6 +11,12 @@ services:
       - OPENCLAW_MODEL=${OPENCLAW_MODEL:-openclaw}
       - PUBLIC_URL=${PUBLIC_URL:-http://localhost:3100}
       - PORT=3100
+      - HOST=0.0.0.0
+      # Required: the server refuses to listen on 0.0.0.0 without it.
+      - A2A_AUTH_TOKEN=${A2A_AUTH_TOKEN:-}
+      - A2A_CARD_SIGNING_KEY=${A2A_CARD_SIGNING_KEY:-}
+      - A2A_PUSH_ALLOWED_HOSTS=${A2A_PUSH_ALLOWED_HOSTS:-}
+      - OPENCLAW_INSTANCES=${OPENCLAW_INSTANCES:-}
       - DEBUG=${DEBUG:-false}
       - NODE_ENV=production
     extra_hosts:

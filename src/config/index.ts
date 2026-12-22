@@ -20,6 +20,11 @@ export interface AppConfig {
   cardSigningKey?: string;
   /** Allowlist of webhook hosts for push notifications. When set, only these hosts are accepted. */
   pushAllowedHosts?: string[];
+  /**
+   * Explicit opt-out of the bind guard: allow a non-loopback bind without a token
+   * (e.g. when an authenticating reverse proxy sits in front). Off by default.
+   */
+  allowUnauthenticated?: boolean;
 }
 
 function parseInstances(): InstanceConfig[] {
@@ -65,7 +70,7 @@ function parseInstances(): InstanceConfig[] {
 
 export function loadConfig(): AppConfig {
   const port = parseInt(process.env.PORT ?? '3100', 10);
-  const host = process.env.HOST ?? '0.0.0.0';
+  const host = process.env.HOST ?? '127.0.0.1';
   const debug = process.env.DEBUG === 'true';
   const publicUrl = (process.env.PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/+$/, '');
   const model = process.env.OPENCLAW_MODEL ?? 'openclaw';
@@ -77,6 +82,7 @@ export function loadConfig(): AppConfig {
         .map((h) => h.trim().toLowerCase())
         .filter(Boolean)
     : undefined;
+  const allowUnauthenticated = process.env.A2A_DANGEROUSLY_ALLOW_NO_AUTH === 'true';
 
   return {
     port,
@@ -88,6 +94,7 @@ export function loadConfig(): AppConfig {
     authToken,
     cardSigningKey,
     pushAllowedHosts,
+    allowUnauthenticated,
   };
 }
 

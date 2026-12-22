@@ -10,6 +10,7 @@ import { PushNotificationSender } from '../a2a/push-sender.js';
 import { createA2ARouter } from '../a2a/router.js';
 import { InMemoryTaskStore } from '../a2a/task-store.js';
 import { log } from '../utils/logger.js';
+import { assertSafeBind } from './auth.js';
 
 declare const __PKG_VERSION__: string;
 
@@ -37,12 +38,12 @@ export function createApp(config: AppConfig) {
     });
   });
 
-  // Instance info (no tokens exposed)
+  // Instance info — names only. Gateway URLs are internal addresses and tokens are
+  // secrets; neither is exposed on this unauthenticated route.
   app.get('/instances', (_req, res) => {
     res.json(
       config.instances.map((i) => ({
         name: i.name,
-        url: i.url,
         default: i.default ?? false,
       }))
     );
@@ -57,6 +58,7 @@ export function createApp(config: AppConfig) {
 }
 
 export function startServer(config: AppConfig) {
+  assertSafeBind(config);
   const { app } = createApp(config);
 
   const server = app.listen(config.port, config.host, () => {

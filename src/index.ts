@@ -19,7 +19,7 @@ const argv = yargs(hideBin(process.argv))
   })
   .option('host', {
     type: 'string',
-    description: 'Server host',
+    description: 'Server host (default 127.0.0.1; other addresses need --auth-token)',
   })
   .option('openclaw-url', {
     type: 'string',
@@ -47,6 +47,11 @@ if (argv.token) process.env.OPENCLAW_GATEWAY_TOKEN = argv.token;
 if (argv['auth-token']) process.env.A2A_AUTH_TOKEN = argv['auth-token'] as string;
 if (argv.debug) process.env.DEBUG = 'true';
 
-const config = loadConfig();
-setDebug(config.debug);
-startServer(config);
+try {
+  const config = loadConfig();
+  setDebug(config.debug);
+  startServer(config);
+} catch (e) {
+  console.error(`openclaw-a2a: ${e instanceof Error ? e.message : String(e)}`);
+  process.exit(1);
+}

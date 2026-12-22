@@ -47,10 +47,12 @@ describe('Health & Info (Integration)', () => {
     expect(res.body[1].name).toBe('staging');
   });
 
-  it('GET /instances does not expose tokens', async () => {
+  it('GET /instances does not expose tokens or gateway addresses', async () => {
     const res = await request(app).get('/instances');
     for (const inst of res.body) {
       expect(inst.token).toBeUndefined();
+      expect(inst.url).toBeUndefined();
     }
+    expect(JSON.stringify(res.body)).not.toMatch(/https?:\/\//);
   });
 });

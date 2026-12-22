@@ -1,10 +1,8 @@
 name: CI
 
+# Manual only — run lint, typecheck, build and tests locally (npm run check:all).
 on:
-  push:
-    branches: [main, develop]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

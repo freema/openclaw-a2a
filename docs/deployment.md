@@ -8,6 +8,7 @@
 docker run --rm -p 3100:3100 \
   -e OPENCLAW_URL=http://host.docker.internal:18789 \
   -e OPENCLAW_GATEWAY_TOKEN=your-token \
+  -e A2A_AUTH_TOKEN=choose-a-long-random-token \
   ghcr.io/freema/openclaw-a2a:beta
 ```
 
@@ -32,6 +33,7 @@ The default `docker-compose.yml` includes:
 docker build -t openclaw-a2a .
 docker run --rm -p 3100:3100 \
   -e OPENCLAW_URL=http://host.docker.internal:18789 \
+  -e A2A_AUTH_TOKEN=choose-a-long-random-token \
   openclaw-a2a
 ```
 

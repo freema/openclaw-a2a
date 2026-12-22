@@ -8,17 +8,22 @@
 | `OPENCLAW_GATEWAY_TOKEN` | — | No | Bearer token for gateway auth |
 | `OPENCLAW_INSTANCES` | — | No* | JSON array for multi-instance (overrides OPENCLAW_URL) |
 | `PORT` | `3100` | No | Server port |
-| `HOST` | `0.0.0.0` | No | Server bind address |
+| `HOST` | `127.0.0.1` | No | Server bind address. A non-loopback address requires `A2A_AUTH_TOKEN` (the Docker image sets `0.0.0.0`) |
 | `PUBLIC_URL` | `http://localhost:{PORT}` | No | Public URL (used in Agent Card) |
 | `OPENCLAW_MODEL` | `openclaw` | No | Model name for chat completions |
 | `DEBUG` | `false` | No | Enable debug logging |
-| `A2A_AUTH_TOKEN` | — | No | Bearer token required on `/a2a` (discovery stays public) |
+| `A2A_AUTH_TOKEN` | — | Yes, unless `HOST` is loopback | Bearer token required on `/a2a` (discovery stays public) |
+| `A2A_DANGEROUSLY_ALLOW_NO_AUTH` | `false` | No | Allow a non-loopback `HOST` without a token, for setups where a reverse proxy authenticates requests |
 | `A2A_CARD_SIGNING_KEY` | — | No | PEM Ed25519 key to sign the Agent Card (ephemeral if unset) |
 | `A2A_PUSH_ALLOWED_HOSTS` | — | No | Comma-separated webhook host allowlist for push notifications |
 
 *Either `OPENCLAW_URL` or `OPENCLAW_INSTANCES` must be set.
 
-## Authentication (optional)
+## Authentication
+
+Without a token the bridge only starts on a loopback address (`127.0.0.1`, the default).
+On any other address, including inside Docker, it refuses to start until
+`A2A_AUTH_TOKEN` is set.
 
 Set `A2A_AUTH_TOKEN` to require a Bearer token on the JSON-RPC endpoint:
 
@@ -106,7 +111,7 @@ Include `instance` in the A2A message metadata:
 
 ```bash
 curl http://localhost:3100/instances | jq .
-# Returns instance names and URLs (tokens are NOT exposed)
+# Returns instance names and the default flag (gateway URLs and tokens are NOT exposed)
 ```
 
 ### Per-instance Agent Cards (multi-tenancy)

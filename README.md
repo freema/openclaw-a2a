@@ -16,8 +16,9 @@ OpenClaw a phone number that other agents can call.
 
 This is a **beta experiment**. We're exploring the bleeding edge of agent-to-agent
 communication using the [A2A protocol](https://a2a-protocol.org/) v1.0 (now stewarded
-by the Linux Foundation). The JS SDK is still on v0.3, so we implemented v1.0 from
-scratch. YOLO.
+by the Linux Foundation). The protocol layer is hand-written from the v1.0 spec; since
+0.2.0-beta.3 it is tested against the official [`@a2a-js/sdk`](https://www.npmjs.com/package/@a2a-js/sdk)
+v1.0 client.
 
 ### ✨ New in 0.2.0-beta
 
@@ -55,8 +56,12 @@ wants to ask your OpenClaw something. That's what A2A is for.
 ```bash
 npm install -g openclaw-a2a@beta
 
-# Start the bridge
+# Start the bridge (listens on 127.0.0.1 only)
 openclaw-a2a --openclaw-url http://127.0.0.1:18789 --token your-token
+
+# Reachable from other machines — an auth token is then required
+openclaw-a2a --host 0.0.0.0 --auth-token "$(openssl rand -hex 32)" \
+  --openclaw-url http://127.0.0.1:18789 --token your-token
 ```
 
 ### Docker
@@ -65,8 +70,13 @@ openclaw-a2a --openclaw-url http://127.0.0.1:18789 --token your-token
 docker run --rm -p 3100:3100 \
   -e OPENCLAW_URL=http://host.docker.internal:18789 \
   -e OPENCLAW_GATEWAY_TOKEN=your-token \
+  -e A2A_AUTH_TOKEN=choose-a-long-random-token \
   ghcr.io/freema/openclaw-a2a:beta
 ```
+
+The container listens on all interfaces, so `A2A_AUTH_TOKEN` is mandatory: without it
+the server refuses to start. Clients then send `Authorization: Bearer <token>` on `/a2a`
+(add `-H "Authorization: Bearer ..."` to the curl examples below).
 
 ### From source
 
@@ -124,9 +134,10 @@ curl -N -X POST http://localhost:3100/a2a \
 | `OPENCLAW_INSTANCES` | — | JSON array for multi-instance routing |
 | `OPENCLAW_MODEL` | `openclaw` | Model name for chat completions |
 | `PORT` | `3100` | Server port |
-| `HOST` | `0.0.0.0` | Server host |
+| `HOST` | `127.0.0.1` | Server host. Anything other than loopback requires `A2A_AUTH_TOKEN` |
 | `PUBLIC_URL` | `http://localhost:3100` | Public URL for Agent Card |
-| `A2A_AUTH_TOKEN` | — | Require this Bearer token on `/a2a` (discovery stays public) |
+| `A2A_AUTH_TOKEN` | — | Require this Bearer token on `/a2a` (discovery stays public). Mandatory for non-loopback `HOST` |
+| `A2A_DANGEROUSLY_ALLOW_NO_AUTH` | `false` | Allow a non-loopback `HOST` without a token. Only when something else (e.g. a reverse proxy) authenticates requests |
 | `A2A_CARD_SIGNING_KEY` | — | PEM Ed25519 key to sign the Agent Card (ephemeral if unset) |
 | `A2A_PUSH_ALLOWED_HOSTS` | — | Comma-separated webhook host allowlist (SSRF guard) |
 | `DEBUG` | `false` | Enable debug logging |
@@ -142,7 +153,14 @@ export OPENCLAW_INSTANCES='[
 ]'
 ```
 
-Then send with `"metadata": { "instance": "staging" }` in your A2A message.
+There are two ways to pick an instance:
+
+- Point the client at the tenant-scoped card `/.well-known/staging/agent-card.json`.
+  Clients built from it (e.g. `@a2a-js/sdk`) send `tenant: "staging"` with every request.
+- Send `"metadata": { "instance": "staging" }` in a single A2A message (wins over the tenant).
+
+Requests without either go to the default instance. `GET /instances` lists instance
+names only; gateway URLs and tokens are never returned.
 
 ### CLI Options
 
@@ -175,8 +193,10 @@ This implements the **A2A v1.0 specification** — the full protocol, not a subs
 | Per-instance agents (multi-tenancy) | Done ✨ new in 0.2 |
 | Bearer auth on `/a2a` | Done ✨ new in 0.2 |
 | Agent-to-agent relay | Experimental 🧪 new in 0.2 |
-| Multi-turn conversations (INPUT_REQUIRED) | Done |
-| Multi-instance routing | Done |
+| Conversation continuity per `contextId` | Done ✨ new in 0.2.0-beta.3 — the context is sent to the gateway as `x-openclaw-session-key` |
+| `INPUT_REQUIRED` task state | Not yet — detection is disabled, tasks always finish `COMPLETED` or `FAILED` |
+| Multi-instance routing (`tenant` and `metadata.instance`) | Done (`tenant` ✨ new in 0.2.0-beta.3) |
+| Works with the official `@a2a-js/sdk` v1.0 client | Done ✨ new in 0.2.0-beta.3 |
 | A2A-Version header validation | Done |
 | Extended Agent Card | Stub (returns UNSUPPORTED) |
 
@@ -190,7 +210,8 @@ We implement A2A v1.0 directly from the [proto spec](https://github.com/a2aproje
 - `Task.id` (not `taskId`)
 - `A2A-Version` header with fallback to `0.3` (rejected — we only support 1.0)
 - Cursor-based pagination for ListTasks
-- `supportedInterfaces[]` in Agent Card (not top-level `url`)
+- `supportedInterfaces[]` in Agent Card (not top-level `url`), pointing at the `/a2a` endpoint
+- `SendMessage` returns the `{ "task": { … } }` wrapper
 
 ## Who Can Talk To This?
 
